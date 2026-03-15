@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard – Meru University Queue System</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="dashboard-page">
+
+  <!-- TOP NAVBAR -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="brand-icon">🎓</span>
+      <span class="brand-title">Meru University <span class="brand-sub">Queue System</span></span>
+    </div>
+    <div class="navbar-center">
+      <span id="nav-datetime" class="nav-datetime"></span>
+    </div>
+    <div class="navbar-right">
+      <span class="nav-admin-name">👤 <span id="admin-name">Admin</span></span>
+      <button class="btn btn-outline btn-sm" id="logout-btn">Logout</button>
+    </div>
+  </nav>
+
+  <div class="app-layout">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <nav class="sidebar-nav">
+        <a href="#" class="sidebar-item active" data-page="dashboard">
+          <span class="sidebar-icon">📊</span>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="sidebar-item" data-page="queue-control">
+          <span class="sidebar-icon">🎛️</span>
+          <span>Queue Control</span>
+        </a>
+        <a href="#" class="sidebar-item" data-page="priority-queue">
+          <span class="sidebar-icon">🚨</span>
+          <span>Priority Queue</span>
+        </a>
+        <a href="#" class="sidebar-item" data-page="queue-monitor">
+          <span class="sidebar-icon">🖥️</span>
+          <span>Queue Monitor</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- PAGE: DASHBOARD -->
+      <section id="page-dashboard" class="page active">
+        <div class="page-header">
+          <h2>Dashboard Overview</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card serving">
+            <div class="stat-icon">🔔</div>
+            <div class="stat-info">
+              <div class="stat-label">Currently Serving</div>
+              <div class="stat-value" id="stat-serving">—</div>
+              <div class="stat-sub" id="stat-serving-dept"></div>
+            </div>
+          </div>
+          <div class="stat-card next">
+            <div class="stat-icon">⏭️</div>
+            <div class="stat-info">
+              <div class="stat-label">Next in Queue</div>
+              <div class="stat-value" id="stat-next">—</div>
+              <div class="stat-sub" id="stat-next-dept"></div>
+            </div>
+          </div>
+          <div class="stat-card waiting">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-info">
+              <div class="stat-label">Total Waiting</div>
+              <div class="stat-value" id="stat-waiting">0</div>
+              <div class="stat-sub">in queue</div>
+            </div>
+          </div>
+          <div class="stat-card urgent">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-info">
+              <div class="stat-label">Urgent Cases</div>
+              <div class="stat-value" id="stat-urgent">0</div>
+              <div class="stat-sub">need attention</div>
+            </div>
+          </div>
+          <div class="stat-card held">
+            <div class="stat-icon">⏸️</div>
+            <div class="stat-info">
+              <div class="stat-label">On Hold</div>
+              <div class="stat-value" id="stat-held">0</div>
+              <div class="stat-sub">held queues</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="urgent-alert" class="urgent-banner hidden">
+          🚨 <strong>URGENT:</strong> There are urgent priority cases waiting. Go to Priority Queue to handle them.
+          <button class="btn btn-sm btn-danger" onclick="showPage('priority-queue')">View Now</button>
+        </div>
+      </section>
+
+      <!-- PAGE: QUEUE CONTROL -->
+      <section id="page-queue-control" class="page">
+        <div class="page-header">
+          <h2>Queue Control Panel</h2>
+          <span class="page-desc">Manage the active queue from here</span>
+        </div>
+
+        <div id="current-serving-card" class="current-serving-card hidden">
+          <div class="cs-label">Currently Serving</div>
+          <div class="cs-number" id="cs-number">—</div>
+          <div class="cs-meta" id="cs-meta"></div>
+        </div>
+
+        <div class="control-buttons-grid">
+          <button class="ctrl-btn call-next" onclick="queueAction('call-next')">
+            <span class="ctrl-icon">▶️</span>
+            <span class="ctrl-label">Call Next</span>
+            <span class="ctrl-desc">Call next waiting queue</span>
+          </button>
+          <button class="ctrl-btn call-priority" onclick="queueAction('call-priority')">
+            <span class="ctrl-icon">🚨</span>
+            <span class="ctrl-label">Call Priority</span>
+            <span class="ctrl-desc">Call urgent/high priority</span>
+          </button>
+          <button class="ctrl-btn hold" onclick="promptHold()">
+            <span class="ctrl-icon">⏸️</span>
+            <span class="ctrl-label">Hold Queue</span>
+            <span class="ctrl-desc">Put current on hold</span>
+          </button>
+          <button class="ctrl-btn skip" onclick="promptSkip()">
+            <span class="ctrl-icon">⏭️</span>
+            <span class="ctrl-label">Skip Queue</span>
+            <span class="ctrl-desc">Skip current entry</span>
+          </button>
+          <button class="ctrl-btn resume" onclick="promptResume()">
+            <span class="ctrl-icon">▶️</span>
+            <span class="ctrl-label">Resume Queue</span>
+            <span class="ctrl-desc">Resume a held queue</span>
+          </button>
+          <button class="ctrl-btn complete" onclick="promptComplete()">
+            <span class="ctrl-icon">✅</span>
+            <span class="ctrl-label">Complete Service</span>
+            <span class="ctrl-desc">Mark service done</span>
+          </button>
+        </div>
+
+        <div class="waiting-preview">
+          <h3>Waiting Queue Preview</h3>
+          <div id="waiting-preview-list" class="waiting-list"></div>
+        </div>
+      </section>
+
+      <!-- PAGE: PRIORITY QUEUE -->
+      <section id="page-priority-queue" class="page">
+        <div class="page-header">
+          <h2>Priority Queue</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadPriority()">↻ Refresh</button>
+        </div>
+
+        <div id="priority-empty" class="empty-state hidden">
+          <div class="empty-icon">✅</div>
+          <p>No priority cases waiting right now.</p>
+        </div>
+
+        <div id="priority-list" class="priority-cards"></div>
+      </section>
+
+      <!-- PAGE: QUEUE MONITOR -->
+      <section id="page-queue-monitor" class="page">
+        <div class="page-header">
+          <h2>Queue Monitor</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadMonitor()">↻ Refresh</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="queue-table" id="monitor-table">
+            <thead>
+              <tr>
+                <th>Queue #</th>
+                <th>Department</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Generated</th>
+                <th>Window</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="monitor-tbody">
+              <tr><td colspan="7" class="table-empty">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Confirm Action</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="modal-confirm-btn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
